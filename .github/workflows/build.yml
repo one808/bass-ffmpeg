@@ -75,6 +75,10 @@ jobs:
           name: bass-ffmpeg-${{ steps.ver.outputs.ver }}
           path: |
             build/bass-ffmpeg.dll
+            build/BASS_FFMPEG.H
+            build/BASS_FFMPEG.LIB
+            build/BASS_FFMPEG.a
+            build/BASS_FFMPEG.DEF
             README.md
           retention-days: 30
 
@@ -85,7 +89,8 @@ jobs:
         run: |
           VER=${{ steps.ver.outputs.ver }}
           RUN=${{ github.run_number }}
-          7z a "bass-ffmpeg-$VER.zip" build/bass-ffmpeg.dll README.md
+          7z a "bass-ffmpeg-$VER.zip" README.md build/bass-ffmpeg.dll \
+            build/BASS_FFMPEG.H build/BASS_FFMPEG.LIB build/BASS_FFMPEG.a build/BASS_FFMPEG.DEF
           # ADD-ONLY: never delete/modify existing releases. Tag = v<version>,
           # or v<version>.<run> when that version already has a release.
           TAG="v$VER"
@@ -96,4 +101,4 @@ jobs:
           fi
           gh release create "$TAG" "bass-ffmpeg-$VER.zip" --repo "$GITHUB_REPOSITORY" \
             --title "$TITLE" \
-            --notes "Auto-built by GitHub Actions (run $RUN). Unzip and drop bass-ffmpeg.dll into the BASS plugins folder. All FFmpeg libraries are linked statically - bass.dll is the only dependency."
+            --notes "Auto-built by GitHub Actions (run $RUN). Unzip and drop bass-ffmpeg.dll into the BASS plugins folder, or link BASS_FFMPEG.LIB (MSVC) / BASS_FFMPEG.a (MinGW) and use the BASS_FFMPEG_* functions directly (see BASS_FFMPEG.H). All FFmpeg libraries are linked statically - bass.dll is the only dependency."

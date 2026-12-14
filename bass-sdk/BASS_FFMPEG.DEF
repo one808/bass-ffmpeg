@@ -1,0 +1,19 @@
+; Import library definition for bass-ffmpeg.dll
+;
+; Entries are stdcall-decorated as the compiler emits them (minus the i386
+; leading underscore). The DLL exports UNDECORATED names (--kill-at in
+; build-plugin.sh), so the "@n" suffix must be stripped for the DLL export
+; lookup - dlltool does this with -k; MSVC's "lib /def" handles it likewise.
+;
+; Generate a MinGW import library with:
+;   i686-w64-mingw32-dlltool -d BASS_FFMPEG.DEF -l BASS_FFMPEG.a -D bass-ffmpeg.dll -k
+; MSVC users can generate BASS_FFMPEG.LIB with:
+;   lib /def:BASS_FFMPEG.DEF /machine:x86 /out:BASS_FFMPEG.LIB
+; (prebuilt BASS_FFMPEG.LIB / BASS_FFMPEG.a are included in release packages)
+
+LIBRARY bass-ffmpeg.dll
+EXPORTS
+	BASSplugin@4
+	BASS_FFMPEG_StreamCreateFile@28
+	BASS_FFMPEG_StreamCreateURL@20
+	BASS_FFMPEG_StreamCreateFileUser@16

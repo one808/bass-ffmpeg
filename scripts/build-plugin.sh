@@ -40,11 +40,26 @@ $TRIPLE-g++ -shared -o build/bass-ffmpeg.dll build/bass-ffmpeg.o build/bass-ffmp
 	-Lbuild -lbass $FFLIBS \
 	-lssp -latomic
 
-# verify the exact export name BASS looks for
-if ! $TRIPLE-objdump -p build/bass-ffmpeg.dll | grep -qw "BASSplugin"; then
-	echo "ERROR: export 'BASSplugin' missing:"; $TRIPLE-objdump -p build/bass-ffmpeg.dll | sed -n '/Export Address Table/,/PE File Base Relocations/p'; exit 1
+# verify the exact export names (BASS looks for "BASSplugin"; users link the
+# BASS_FFMPEG_* functions) - all must be UNDECORATED (--kill-at above),
+# matching the lookup names generated from BASS_FFMPEG.DEF
+OBJDUMP_OUT=$($TRIPLE-objdump -p build/bass-ffmpeg.dll)
+for sym in BASSplugin BASS_FFMPEG_StreamCreateFile BASS_FFMPEG_StreamCreateURL BASS_FFMPEG_StreamCreateFileUser; do
+	if ! grep -qw "$sym" <<<"$OBJDUMP_OUT"; then
+		echo "ERROR: export '$sym' missing:"; sed -n '/Export Address Table/,/PE File Base Relocations/p' <<<"$OBJDUMP_OUT"; exit 1
+	fi
+done
+if grep -E 'BASSplugin@|BASS_FFMPEG_Stream\w*@' <<<"$OBJDUMP_OUT"; then
+	echo "ERROR: stdcall-decorated exports found (expected undecorated, check --kill-at)"; exit 1
 fi
-echo "export check: BASSplugin OK"
+echo "export check: BASSplugin + BASS_FFMPEG_* OK"
+
+echo "== generating import libraries =="
+$TRIPLE-dlltool -d bass-sdk/BASS_FFMPEG.DEF -l build/BASS_FFMPEG.a -D bass-ffmpeg.dll -k
+$TRIPLE-nm build/BASS_FFMPEG.a | grep -q 'BASS_FFMPEG_StreamCreateFile@28' \
+	|| { echo "ERROR: expected stdcall symbols missing from BASS_FFMPEG.a"; exit 1; }
+python3 scripts/gen-implib.py bass-sdk/BASS_FFMPEG.DEF build/BASS_FFMPEG.LIB bass-ffmpeg.dll
+cp bass-sdk/BASS_FFMPEG.H bass-sdk/BASS_FFMPEG.DEF build/
 
 # sanity: the VERSIONINFO resource must be embedded (binary UTF-16-aware check)
 python3 - "$VER" build/bass-ffmpeg.dll << 'PYCHECK'

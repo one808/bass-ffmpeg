@@ -10,7 +10,7 @@
 //
 // Built for Windows XP+ (see .github/workflows/build.yml).
 
-#define VERSION 0x02040000
+#define VERSION 0x01020000 // add-on version (keep in sync with the VERSION file)
 
 #include <stdio.h>
 #include <string.h>
@@ -18,6 +18,11 @@
 
 #include "bass-addon.h"
 const BASS_FUNCTIONS *bassfunc;
+
+// public header (BASS_FFMPEG.H): CTYPE values + the exported creation
+// functions defined below; BASS_FFMPEGDEF marks them for export from this DLL
+#define BASS_FFMPEGDEF(f) __declspec(dllexport) WINAPI f
+#include "BASS_FFMPEG.H"
 
 extern "C" {
 #include <libavformat/avformat.h>
@@ -28,10 +33,6 @@ extern "C" {
 }
 
 #define PLUGIN_NAME "bass-ffmpeg"
-
-// custom channel types (keep unique per add-on)
-#define BASS_CTYPE_STREAM_FFMPEG		0x10101
-#define BASS_CTYPE_STREAM_FFMPEG_VIDEO	0x10102
 
 struct FFMPEGSTREAM {
 	HSTREAM handle;
@@ -352,6 +353,36 @@ static HSTREAM WINAPI StreamCreateProc(BASSFILE file, DWORD flags)
 	}
 	bassfunc->file.SetStream(file, handle); // associate stream & file (after error checking)
 	noerrorn(handle);
+}
+
+// ---------------------------------------- dedicated creation functions
+// These allow the add-on to be used directly, outside of the plugin system.
+
+HSTREAM WINAPI BASS_FFMPEG_StreamCreateFile(DWORD filetype, const void *file, QWORD offset, QWORD length, DWORD flags)
+{
+	BASSFILE bfile = bassfunc->file.Open(filetype, file, offset, length, flags, BASSFILE_EX_TAGS);
+	if (!bfile) return 0; // Open set the error code
+	HSTREAM stream = StreamCreateProc(bfile, flags);
+	if (!stream) bassfunc->file.Close(bfile);
+	return stream;
+}
+
+HSTREAM WINAPI BASS_FFMPEG_StreamCreateURL(const char *url, DWORD offset, DWORD flags, DOWNLOADPROC *proc, void *user)
+{
+	BASSFILE bfile = bassfunc->file.OpenURL(url, offset, flags, proc, user, BASSFILE_EX_TAGS);
+	if (!bfile) return 0; // OpenURL set the error code
+	HSTREAM stream = StreamCreateProc(bfile, flags);
+	if (!stream) bassfunc->file.Close(bfile);
+	return stream;
+}
+
+HSTREAM WINAPI BASS_FFMPEG_StreamCreateFileUser(DWORD system, DWORD flags, const BASS_FILEPROCS *procs, void *user)
+{
+	BASSFILE bfile = bassfunc->file.OpenUser(system, flags, procs, user, BASSFILE_EX_TAGS);
+	if (!bfile) return 0; // OpenUser set the error code
+	HSTREAM stream = StreamCreateProc(bfile, flags);
+	if (!stream) bassfunc->file.Close(bfile);
+	return stream;
 }
 
 // ------------------------------------------------------------ plugin export

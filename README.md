@@ -34,6 +34,31 @@ Copy `bass-ffmpeg.dll` into the `bass` plugins folder of your BASS application
 Module formats (MOD/XM/S3M/IT…) are deliberately **not** claimed: BASS's own
 music engine handles those, and better.
 
+## Direct use (outside the plugin system)
+
+The add-on also provides dedicated stream creation functions, so it can be
+used directly without `BASS_PluginLoad` — link `BASS_FFMPEG.LIB` (MSVC) or
+`BASS_FFMPEG.a` (MinGW) and include `BASS_FFMPEG.H`:
+
+```c
+#include "bass.h"
+#include "BASS_FFMPEG.H"
+
+HSTREAM stream = BASS_FFMPEG_StreamCreateFile(0, "song.mka", 0, 0, BASS_STREAM_AUTOFREE);
+```
+
+- `BASS_FFMPEG_StreamCreateFile(filetype, file, offset, length, flags)`
+- `BASS_FFMPEG_StreamCreateURL(url, offset, flags, proc, user)`
+- `BASS_FFMPEG_StreamCreateFileUser(system, flags, procs, user)`
+
+Same parameters as the corresponding `BASS_StreamCreate*` functions. MSVC
+users who prefer to build the import library themselves can run
+`lib /def:BASS_FFMPEG.DEF /machine:x86 /out:BASS_FFMPEG.LIB`.
+
+The stream types reported in `BASS_CHANNELINFO.ctype` are
+`BASS_CTYPE_STREAM_FFMPEG` (0x1f500) and `BASS_CTYPE_STREAM_FFMPEG_VIDEO`
+(0x1f501), from the CTYPE range allocated for this add-on by Un4seen.
+
 ## Building
 
 Everything is built with GitHub Actions (`.github/workflows/build.yml`) —
@@ -55,8 +80,10 @@ on every push, or manually via *Run workflow*:
 5. **XP audit** (`scripts/check-xp-compat.sh`): PE subsystem ≤ 5.1, no known
    Vista+-only imports, and no non-system DLL dependencies beyond `bass.dll`.
 
-The artifact from the workflow is the finished `bass-ffmpeg.dll`, in a
-versioned package (`bass-ffmpeg-<version>`).
+The artifact from the workflow is the finished `bass-ffmpeg.dll` in a
+versioned package (`bass-ffmpeg-<version>`), together with `BASS_FFMPEG.H`,
+the import libraries `BASS_FFMPEG.LIB` (MSVC) and `BASS_FFMPEG.a` (MinGW),
+and `BASS_FFMPEG.DEF`.
 
 ## Releases & updates
 
@@ -88,7 +115,8 @@ bash scripts/check-xp-compat.sh build/bass-ffmpeg.dll
 ## Credits
 
 - [FFmpeg](https://ffmpeg.org) — decoding (LGPL/GPL, built GPL v3 here)
-- [BASS](https://www.un4seen.com/) & the BASS add-on SDK by un4seen.com
+- [BASS](https://www.un4seen.com/) & the BASS add-on SDK by un4seen.com —
+  incl. the CTYPE range (0x1f500-0x1f5ff) allocated for this add-on
 - [ffmpeg-windows-build-helpers](https://github.com/one808/ffmpeg-windows-build-helpers)
   — toolchain recipe, XP patches and audit tooling
 
